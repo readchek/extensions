@@ -35,17 +35,9 @@ jobs:
         with:
           targets: wasm32-wasip2
       - uses: Swatinem/rust-cache@v2
-      # Building the CLI takes minutes, so it's kept between runs and only
-      # rebuilt when the version changes.
-      - name: Cache the Chek CLI
-        id: chek-cli
-        uses: actions/cache@v4
+      - uses: ./.github/actions/chek-cli
         with:
-          path: ~/.cargo/bin/chek
-          key: chek-cli-${{ env.CHEK_CLI_VERSION }}-${{ runner.os }}-${{ runner.arch }}
-      - name: Install the Chek CLI
-        if: steps.chek-cli.outputs.cache-hit != 'true'
-        run: cargo install --locked --git https://github.com/readchek/chek --tag "$CHEK_CLI_VERSION" chek-cli
+          version: ${{ env.CHEK_CLI_VERSION }}
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       # `cf` signs in with the token in the environment instead of the
