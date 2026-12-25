@@ -1,0 +1,60 @@
+name: Install the Chek CLI
+description: >-
+  Puts the `chek` command from a Chek release on the path. It downloads the
+  prebuilt command from the release page, which takes seconds, and compiles
+  it with cargo only when the release has none for this machine, which takes
+  about seven minutes on GitHub's runners.
+
+inputs:
+  version:
+    description: The Chek release, such as 0.5.4
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Download the prebuilt CLI
+      id: download
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        VERSION: ${{ inputs.version }}
+      run: |
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64) target=x86_64-unknown-linux-gnu ;;
+          Linux-ARM64) target=aarch64-unknown-linux-gnu ;;
+          macOS-ARM64) target=aarch64-apple-darwin ;;
+          *) target= ;;
+        esac
+        dir="$RUNNER_TEMP/chek-cli"
+        mkdir -p "$dir"
+        if [ -n "$target" ] \
+          && gh release download "$VERSION" -R readchek/chek --clobber -D "$dir" \
+            -p "chek-$target.tar.gz" -p "chek-$target.tar.gz.sha256" \
+          && (cd "$dir" && shasum -a 256 -c "chek-$target.tar.gz.sha256") \
+          && tar -xzf "$dir/chek-$target.tar.gz" -C "$dir" \
+          && "$dir/chek" --help >/dev/null; then
+          echo "$dir" >> "$GITHUB_PATH"
+          echo "found=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "::notice::Chek $VERSION has no prebuilt CLI for $RUNNER_OS $RUNNER_ARCH, so it's compiled instead"
+        fi
+    - name: Cache the compiled CLI
+      if: steps.download.outputs.found != 'true'
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cargo/bin/chek
+        key: chek-cli-${{ inputs.version }}-${{ runner.os }}-${{ runner.arch }}
+    - name: Compile the CLI
+      if: steps.download.outputs.found != 'true' && steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: cargo install --locked --force --git https://github.com/readchek/chek --tag "$VERSION" chek-cli
+    # GitHub's runner already has Cargo's bin on the path; the self-hosted
+    # ones don't, and the compiled CLI lives there.
+    - name: Put Cargo's bin on the path
+      if: steps.download.outputs.found != 'true'
+      shell: bash
+      run: echo "${CARGO_HOME:-$HOME/.cargo}/bin" >> "$GITHUB_PATH"

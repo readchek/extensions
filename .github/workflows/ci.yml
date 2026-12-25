@@ -32,16 +32,9 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --locked --target wasm32-wasip2 --all-targets -- -D warnings
       - run: cargo test --locked
-      # The deploy's cache, so the CLI is rarely built here.
-      - name: Cache the Chek CLI
-        id: chek-cli
-        uses: actions/cache@v4
+      - uses: ./.github/actions/chek-cli
         with:
-          path: ~/.cargo/bin/chek
-          key: chek-cli-${{ env.CHEK_CLI_VERSION }}-${{ runner.os }}-${{ runner.arch }}
-      - name: Install the Chek CLI
-        if: steps.chek-cli.outputs.cache-hit != 'true'
-        run: cargo install --locked --git https://github.com/readchek/chek --tag "$CHEK_CLI_VERSION" chek-cli
+          version: ${{ env.CHEK_CLI_VERSION }}
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       # Fails when an extension no longer builds or reads its manifest, or
