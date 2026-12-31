@@ -42,10 +42,11 @@ chek ext build --name 'Chek Extensions'
 
 The generated `dist/index.json` and WASM components form a public extension repository.
 
+Builds need Chek server 0.5.3 or later, as each entry's `minServer` in the
+index says.
+
 Notes on Gutenberg:
 
-- It needs Chek server 0.2.0 or later, which can serve books and files
-  alongside comic pages. Older servers can't read these books.
 - Metadata comes from Gutenberg's [documented RDF feeds](https://www.gutenberg.org/ebooks/offline_catalogs.html), cached for one day.
 - Search runs over the curated list without network requests.
 
