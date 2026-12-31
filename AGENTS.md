@@ -20,6 +20,9 @@ a WebAssembly component against `chek-extension`, the SDK in
 Rust 1.97 with the `wasm32-wasip2` target, Bun, and the `chek` command from the
 release `CHEK_CLI_VERSION` names in `.github/workflows/`.
 
+Use exactly 1.97: `chek ext build` calls whichever `cargo` is the default, so run
+`rustup override set 1.97` first.
+
 ```sh
 rustup target add wasm32-wasip2
 cargo fmt --all --check
