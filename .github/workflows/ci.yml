@@ -17,7 +17,7 @@ permissions:
 
 env:
   # The same Chek release the deploy builds with; keep the two in step.
-  CHEK_CLI_VERSION: 0.5.4
+  CHEK_CLI_VERSION: 0.7.0
 
 jobs:
   check:
