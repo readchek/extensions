@@ -1,0 +1,6 @@
+# The Rust version CI uses. With rustup, every cargo and `chek ext` command here
+# uses it, and the first one installs it with the WebAssembly target.
+[toolchain]
+channel = "1.97"
+components = ["clippy", "rustfmt"]
+targets = ["wasm32-wasip2"]

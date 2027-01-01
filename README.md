@@ -34,11 +34,16 @@ Repository URL: **https://extensions.chek.page/index.json**
 
 ## Development
 
-Install Rust's `wasm32-wasip2` target and the [Chek CLI](https://github.com/readchek/chek), then run:
+Install [rustup](https://rustup.rs), which picks up the right Rust version and
+its `wasm32-wasip2` target here by itself, and
+[the `chek` command](https://github.com/readchek/chek/tree/main/extensions#publish-a-private-repository).
+Then run:
 
 ```sh
 chek ext build --name 'Chek Extensions'
 ```
+
+To write a source of your own, see [Write a source](https://docs.chek.page/extensions/write-a-source/).
 
 The generated `dist/index.json` and WASM components form a public extension repository.
 
