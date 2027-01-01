@@ -81,10 +81,7 @@ impl Guest for Source {
         Ok(Series {
             id: id.clone(),
             title: book.title,
-            summary: Some(format!(
-                "{}\n\n{}\nProject Gutenberg edition. Copyright terms differ outside the United States.\nSource: {BASE}/ebooks/{id}\nLicense: {BASE}/policy/license\n\n{}",
-                book.summary, PUBLIC_DOMAIN, book.credits
-            )),
+            summary: Some(about(&id, &book.summary, &book.credits)),
             cover: Some(cover(&id)),
             contributors: book.authors,
             reading_direction: Some(ReadingDirection::Ltr),
@@ -147,6 +144,19 @@ impl ChapterContent for Source {
             }),
         })
     }
+}
+
+/// What the series page says: the book's own summary, its terms and its
+/// credits, leaving out what the book doesn't have.
+fn about(id: &str, summary: &str, credits: &str) -> String {
+    let terms = format!(
+        "{PUBLIC_DOMAIN}\nProject Gutenberg edition. Copyright terms differ outside the United States.\nSource: {BASE}/ebooks/{id}\nLicense: {BASE}/policy/license"
+    );
+    [summary, &terms, credits]
+        .into_iter()
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n\n")
 }
 
 struct Book {
@@ -269,4 +279,19 @@ fn cover(id: &str) -> Image {
 }
 
 export_source!(Source);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn missing_summary_or_credits_leave_no_blank_lines() {
+        let about = about("11", "", "");
+        assert!(about.starts_with(PUBLIC_DOMAIN));
+        assert!(about.ends_with("/policy/license"));
+        let full = super::about("11", "A girl.", "Produced by Ada.");
+        assert!(full.starts_with(&format!("A girl.\n\n{PUBLIC_DOMAIN}")));
+        assert!(full.ends_with("/policy/license\n\nProduced by Ada."));
+    }
+}
 export_chapter_content!(Source);

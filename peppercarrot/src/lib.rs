@@ -63,35 +63,7 @@ impl Guest for Source {
         let body = Get::new(format!("{BASE}/en/webcomics/peppercarrot.html"))
             .cache(3600)
             .text()?;
-        let document = Html::parse_document(&body);
-        let links = selector("figure.translated figcaption a")?;
-        let mut chapters = Vec::new();
-        for link in document.select(&links) {
-            let Some(id) = link
-                .value()
-                .attr("href")
-                .and_then(|url| url.strip_prefix(EPISODES))
-            else {
-                continue;
-            };
-            let number = episode_number(id)?;
-            chapters.push(Chapter {
-                id: id.into(),
-                title: link.text().collect::<String>().trim().into(),
-                number: Some(number.to_string()),
-                version: None,
-                published: None,
-                language: Some("en".into()),
-                release_group: Some("David Revoy".into()),
-                official: true,
-            });
-        }
-        if chapters.is_empty() {
-            return Err(Error::Parse("No Pepper&Carrot episodes found".into()));
-        }
-        chapters.sort_by_key(|chapter| episode_number(&chapter.id).unwrap_or_default());
-        chapters.dedup_by(|a, b| a.id == b.id);
-        Ok(chapters)
+        episodes(&body)
     }
 
     fn pages(chapter_id: String) -> Result<Vec<Image>, Error> {
@@ -122,6 +94,42 @@ impl Guest for Source {
     ) -> Result<Option<ImageData>, Error> {
         Ok(None)
     }
+}
+
+/// The episodes the webcomic's page lists, first to last.
+fn episodes(body: &str) -> Result<Vec<Chapter>, Error> {
+    let document = Html::parse_document(body);
+    let links = selector("figure.translated figcaption a")?;
+    let mut chapters = Vec::new();
+    for link in document.select(&links) {
+        let Some(id) = link
+            .value()
+            .attr("href")
+            .and_then(|url| url.strip_prefix(EPISODES))
+        else {
+            continue;
+        };
+        // The page may link something else among the episodes.
+        let Ok(number) = episode_number(id) else {
+            continue;
+        };
+        chapters.push(Chapter {
+            id: id.into(),
+            title: link.text().collect::<String>().trim().into(),
+            number: Some(number.to_string()),
+            version: None,
+            published: None,
+            language: Some("en".into()),
+            release_group: Some("David Revoy".into()),
+            official: true,
+        });
+    }
+    if chapters.is_empty() {
+        return Err(Error::Parse("No Pepper&Carrot episodes found".into()));
+    }
+    chapters.sort_by_key(|chapter| episode_number(&chapter.id).unwrap_or_default());
+    chapters.dedup_by(|a, b| a.id == b.id);
+    Ok(chapters)
 }
 
 fn check_series(id: &str) -> Result<(), Error> {
@@ -163,3 +171,22 @@ fn cover() -> Image {
 }
 
 export_source!(Source);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_link_that_is_no_episode_is_left_out() {
+        let page: String = ["ep02_Rainbow.html", "about.html", "ep01_Potion.html"]
+            .map(|file| {
+                format!(
+                    r#"<figure class="translated"><figcaption><a href="{EPISODES}{file}">{file}</a></figcaption></figure>"#
+                )
+            })
+            .concat();
+        let ids: Vec<_> = episodes(&page).unwrap().into_iter().map(|c| c.id).collect();
+        assert_eq!(ids, ["ep01_Potion.html", "ep02_Rainbow.html"]);
+        assert!(episodes("<p>Moved</p>").is_err());
+    }
+}
