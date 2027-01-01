@@ -3,9 +3,10 @@ name: CI
 # Checks every pull request before it can reach main, where a push deploys
 # the catalog. The extensions are formatted, linted for the WebAssembly
 # target they ship as, tested, and built into the catalog the way the
-# deploy builds it.
+# deploy builds it. "All checks" is the one check a merge needs.
 on:
   pull_request:
+  merge_group:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -20,8 +21,9 @@ env:
 
 jobs:
   check:
-    name: Extensions
+    name: All checks
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@1.97
